@@ -1209,6 +1209,10 @@ static JSValue create_event(JSContext *cx, JSValueConst parent, const char *evna
 	else
 		e = instantiate(cx, parent, 0, "Event");
 	set_property_string(cx, e, "type", evname1);
+// An event from a script does not bubble or cancel unless it says so;
+// ours do, and run_event() below turns bubbling off again.
+	set_property_bool(cx, e, "bubbles", true);
+	set_property_bool(cx, e, "cancelable", true);
 // This event comes from edbrowse, not from a script.
 	set_property_bool(cx, e, "isTrusted", true);
 // These pass out of a shadow tree, change and submit and others do not.

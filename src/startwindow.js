@@ -3862,7 +3862,7 @@ class HTMLDialogElement extends HTMLElement
         if(v !== undefined) this.returnValue = "" + v;
         this.open = false, this.#modal = false;
         // our events bubble unless told otherwise; this one does not
-        setTimeout(() => this.dispatchEvent(new Event("close", {bubbles: false, cancelable: false})), 0);
+        setTimeout(() => this.dispatchEvent(new Event("close")), 0);
     }
     requestClose(v) { this.close(v); }
 }
@@ -5565,7 +5565,10 @@ class Event
         if (typeof etype === "string")
             odp(this, "type", {value: etype, enumerable: true});
 
-        setEventOptions(this, options, {bubbles: true, cancelable: true,
+        // As in other browsers, an event made by a script neither bubbles
+        // nor cancels unless it asks to. Events that edbrowse makes
+        // set these themselves, see create_event() in jseng-quick.c.
+        setEventOptions(this, options, {bubbles: false, cancelable: false,
             composed: false});
         // Only an event that edbrowse makes, from the user's action, is trusted.
         this.isTrusted = false;
@@ -8963,6 +8966,30 @@ this.fetch = function(input, init)
 }
 sfts(fetch);
 odp(this, "fetch", {enumerable: false, writable: true, configurable: true});
+
+/* WebAssembly comes from quickjs-ng, when it was built with QJS_ENABLE_WASM,
+which is off by default. The engine knows nothing about fetch, so the two
+functions that take a Response are ours. If there is no WebAssembly then
+we do nothing, and a page has to get along without it. */
+if (typeof WebAssembly == "object") {
+    const wasmBytes = (source, fn) => Promise.resolve(source).then(r => {
+        if (!(r instanceof Response))
+            throw new TypeError(`WebAssembly.${fn}: the argument is not a Response`);
+        if (!r.ok)
+            throw new TypeError(`WebAssembly.${fn}: HTTP status ${r.status}`);
+        const ct = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (ct != "application/wasm")
+            throw new TypeError(`WebAssembly.${fn}: the content type is ${ct || "missing"}, not application/wasm`);
+        return r.arrayBuffer();
+    });
+    const wasmAdd = (name, f) => odp(WebAssembly, name, {value: f, writable: true, configurable: true});
+    wasmAdd("compileStreaming", function compileStreaming(source) {
+        return wasmBytes(source, "compileStreaming").then(b => WebAssembly.compile(b));
+    });
+    wasmAdd("instantiateStreaming", function instantiateStreaming(source, imports) {
+        return wasmBytes(source, "instantiateStreaming").then(b => WebAssembly.instantiate(b, imports));
+    });
+} else alert3("this quickjs has no WebAssembly");
 
 // pages seem to want document.style to exist
 sdp("style", new CSSStyleDeclaration)
@@ -12416,7 +12443,7 @@ function eb$signalAbort(s, reason)
         reason = new DOMException("signal is aborted without reason", "AbortError");
     odp(s, "aborted", {value: true, enumerable: true, configurable: true});
     odp(s, "reason", {value: reason, enumerable: true, configurable: true});
-    s.dispatchEvent(new Event("abort", {bubbles: false, cancelable: false}));
+    s.dispatchEvent(new Event("abort"));
 }
 
 class AbortSignal extends EventTarget
