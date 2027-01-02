@@ -12,6 +12,39 @@ b = document.body;
 e = new Event("snork");
 if(e.isTrusted !== false) msg += "|script event is trusted";
 if(e.composed !== false) msg += "|event composed by default";
+// it does not bubble or cancel unless it asks to
+if(e.bubbles !== false || e.cancelable !== false) msg += "|event bubbles or cancels by default";
+e.preventDefault();
+if(e.defaultPrevented) msg += "|prevented an event that can not be canceled";
+for(const c of [CustomEvent, UIEvent, MouseEvent, KeyboardEvent, FocusEvent, InputEvent])
+if(new c("snork").bubbles !== false || new c("snork").cancelable !== false) msg += `|${c.name} bubbles or cancels by default`;
+// so a plain event stops at its target, and one that asks goes up
+{
+const box = document.getElementById("plain");
+let trail = "";
+const f1 = () => { trail += "t"; }, f2 = () => { trail += "b"; };
+box.addEventListener("snork", f1);
+b.addEventListener("snork", f2);
+if(box.dispatchEvent(new Event("snork")) !== true || trail != "t") msg += "|plain event trail " + trail;
+trail = "";
+box.dispatchEvent(new Event("snork", {bubbles:true}));
+if(trail != "tb") msg += "|bubbling event trail " + trail;
+// click() is the user's click, which bubbles and can be canceled
+let seen = null;
+const f3 = e => { seen = e; e.preventDefault(); };
+b.addEventListener("click", f3);
+box.click();
+if(!seen || !seen.bubbles || !seen.cancelable || !seen.defaultPrevented) msg += "|click() does not bubble or cancel";
+box.checked = false;
+box.removeEventListener("snork", f1);
+b.removeEventListener("snork", f2);
+b.removeEventListener("click", f3);
+e = document.createEvent("Event");
+if(e.bubbles !== false || e.cancelable !== false) msg += "|createEvent bubbles or cancels";
+e.initEvent("snork", true, true);
+if(!e.bubbles || !e.cancelable) msg += "|initEvent";
+}
+e = new Event("snork");
 if(e.composedPath().length) msg += "|path before dispatch";
 b.dispatchEvent(e);
 if(e.composedPath().length) msg += "|path after dispatch";

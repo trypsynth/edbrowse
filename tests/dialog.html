@@ -47,11 +47,17 @@ loose.close();
 try { loose.showModal(); msg += "|showModal on a loose dialog"; }
 catch(e) { if(e.name != "InvalidStateError") msg += "|loose showModal threw " + e.name; }
 
-setTimeout(function() {
-    // one for each close that did something; not for the one on a closed dialog
-    if(closed != 2) msg += "|close events " + closed;
-    show.textContent = msg;
-}, 50);
+// The close events come later, and how much later depends on the browser,
+// so wait for them; there is one for each close that did something,
+// and none for the close on a closed dialog.
+let tries = 0;
+(function wait() {
+    if(closed < 2 && ++tries < 40) return setTimeout(wait, 50);
+    setTimeout(function() {
+        if(closed != 2) msg += "|close events " + closed;
+        show.textContent = msg;
+    }, 50);
+})();
 } catch(e) { show.innerHTML = "blowup " + e + "<br" + e.stack.replace(/\n/g, "<br>");}
 </script>
 </body>

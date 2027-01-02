@@ -12,7 +12,7 @@ checks = abort.html blob.html bytes.html \
 	random.html range.html 	reporterror.html \
 	script-adds-nodes.html scriptorder.html slot.html streams.html style.html \
 	table.html timer.html unbalanced-attribute.html \
-	window.html worker.html \
+	wasm.html window.html worker.html \
 	xhr-response.html \
 	table-render
 ifeq ($(strip $(LOCAL)),)
